@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Redirigiendo a la App…</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;display:flex;
+      align-items:center;justify-content:center;height:100vh;margin:0;background:#0f1724;color:#fff}
+    .card{max-width:420px;padding:24px;border-radius:12px;background:#0b1220;text-align:center}
+    button{margin-top:18px;padding:10px 16px;border-radius:8px;border:0;background:#6ee7b7;color:#042f2e}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Abriendo la app...</h2>
+    <p>Si tu app está instalada se abrirá automáticamente. Si no, pulsa el botón para continuar.</p>
+    <div id="status">Intentando abrir la app…</div>
+    <button id="fallback">Abrir en navegador / Ver instrucciones</button>
+  </div>
+
+  <script>
+    // Obtiene querystring como objeto
+    function getQueryParams() {
+      const params = {};
+      const qs = window.location.search.replace(/^\?/, '');
+      if(!qs) return params;
+      qs.split('&').forEach(pair => {
+        const [k,v] = pair.split('=');
+        params[decodeURIComponent(k)] = decodeURIComponent(v || '');
+      });
+      return params;
+    }
+
+    (function(){
+      const params = getQueryParams(); // ej: { transaction_id: 'tx_1', reference: 'order_abc' }
+      // Construye el esquema deep link para tu app con los parámetros que quieras
+      // Aquí pasamos todo tal cual para que tu app recoja lo necesario
+      const queryParts = Object.keys(params).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+      // si quieres mapear transaction_id a id, puedes hacerlo aquí
+      const appUrl = 'spot://spot.com/loadPay' + (queryParts.length ? ('?' + queryParts.join('&')) : '');
+
+      // Intento de abrir la app
+      const start = Date.now();
+      // Para móviles: cambiar la ubicación
+      window.location = appUrl;
+
+      // Fallback: si después de 1s la pestaña sigue visible, mostramos botón/fallback
+      setTimeout(function(){
+        const elapsed = Date.now() - start;
+        // Si la página sigue abierta y el tiempo pasó, la app no se abrió (posible)
+        document.getElementById('status').textContent = 'Si la app no se abrió, pulsa el botón para continuar.';
+        document.getElementById('fallback').addEventListener('click', function(){
+          // Aquí puedes redirigir a la versión web o playstore/appstore según el userAgent
+          // Por ahora, mostramos la URL de la app scheme (útil para debugging) o redirigimos al web fallback
+          window.location = appUrl;
+        });
+      }, 900);
+    })();
+  </script>
+</body>
+</html>
